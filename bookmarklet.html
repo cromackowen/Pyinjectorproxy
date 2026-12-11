@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Python Bar</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fa;--ink:#16202c;--soft:#4b5b6e;--blue:#306998;--yel:#ffd43b;--card:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#101820;--ink:#e8eef5;--soft:#9fb0c3;--blue:#6fa8dc;--card:#182532;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:40px 20px 120px}
+h1{font-size:clamp(2.4rem,8vw,3.6rem);line-height:1;margin:0 0 12px;letter-spacing:-.02em}
+h1 span{display:inline-block;background:var(--yel);color:#16202c;padding:0 .2em;border-radius:.15em;transform:rotate(-2deg)}
+h2{font-size:1.25rem;margin:36px 0 8px}
+p,li{color:var(--soft)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+a.bm,button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 20px;cursor:pointer;text-decoration:none}
+a.bm{background:var(--blue);color:#fff}
+button{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--blue)}
+button:focus-visible,a.bm:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+pre{background:var(--card);padding:14px;border-radius:10px;overflow-x:auto;font:14px/1.5 ui-monospace,Menlo,monospace;color:var(--ink)}
+#msg{min-height:1.4em;color:var(--blue);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Python <span>Bar</span></h1>
+<p>A small bar that sits at the bottom of any website and runs Python right there. Your code can read and change the page you’re on.</p>
+
+<div class="btns">
+<a class="bm" id="bm" href="#">🐍 Python Bar</a>
+<button id="copy">Copy bookmarklet</button>
+<button id="try">Try it on this page</button>
+</div>
+<p id="msg" aria-live="polite"></p>
+
+<h2>Add it on iPad (Safari)</h2>
+<ol>
+<li>Tap <b>Copy bookmarklet</b> above.</li>
+<li>Bookmark this page (Share → Add Bookmark), then open Bookmarks and tap <b>Edit</b>.</li>
+<li>Edit the new bookmark, rename it “Python Bar”, and replace its address with what you copied.</li>
+<li>On any website, tap the address bar and choose “Python Bar” from your bookmarks.</li>
+</ol>
+<p>On a computer, just drag the blue button to your bookmarks bar.</p>
+
+<h2>Things to try</h2>
+<pre>from js import document
+document.title</pre>
+<pre>from js import document
+for a in document.querySelectorAll("a"): print(a.href)</pre>
+<pre>from js import document
+document.body.style.background = "pink"</pre>
+<p>Tap ⋯ in the bar to write multiple lines, then press Run. Tap the bookmark again to hide or show the bar. The first run on each site takes a few seconds while Python downloads.</p>
+<p>Some sites (like Google and GitHub) block outside scripts, so Python can’t load there. The bar will tell you when that happens.</p>
+</main>
+
+<script type="text/plain" id="src">(()=>{if(window.__pyb){__pyb.style.display=__pyb.style.display=='none'?'block':'none';return}
+const h=document.createElement('div');window.__pyb=h;const s=h.attachShadow({mode:'open'});
+h.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:2147483647';
+s.innerHTML=`<style>.w{font:15px system-ui,sans-serif;background:#1d2b3a;color:#fff;border-radius:16px;padding:6px;box-shadow:0 6px 24px #0006;max-width:720px;margin:0 auto}.o{display:none;max-height:40vh;overflow:auto;padding:4px}pre{margin:2px 6px;white-space:pre-wrap;font:13px ui-monospace,Menlo,monospace}.e{color:#ff9b9b}.i{color:#ffd43b}.r{display:flex;gap:6px;align-items:flex-end}textarea{flex:1;resize:none;border:0;border-radius:11px;padding:9px 12px;font:15px ui-monospace,Menlo,monospace;background:#fff;color:#111}button{border:0;border-radius:11px;padding:9px 12px;font:700 15px system-ui;background:#306998;color:#fff}.g{background:#ffd43b;color:#111}</style><div class=w><div class=o></div><div class=r><textarea rows=1 placeholder="Loading Python…"></textarea><button class=m>⋯</button><button class=g>Run</button><button class=x>×</button></div></div>`;
+document.documentElement.appendChild(h);
+const o=s.querySelector('.o'),t=s.querySelector('textarea');let multi=false,py=null;
+const log=(x,c)=>{const p=document.createElement('pre');p.textContent=x;if(c)p.className=c;o.appendChild(p);o.style.display='block';o.scrollTop=1e9};
+const go=async()=>{try{py=await loadPyodide();py.setStdout({batched:x=>log(x)});py.setStderr({batched:x=>log(x,'e')});t.placeholder='Type Python, press Enter'}catch(e){log('Python couldn’t load on this site: '+e,'e')}};
+if(window.loadPyodide)go();else{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';sc.onload=go;sc.onerror=()=>log('This site blocks outside scripts, so Python can’t run here.','e');document.head.appendChild(sc)}
+const run=async()=>{const c=t.value;if(!c.trim())return;if(!py)return log('Python is still loading…','e');log('>>> '+c,'i');try{const r=await py.runPythonAsync(c);if(r!==undefined)log(String(r))}catch(e){log(String(e.message||e),'e')}};
+t.onkeydown=e=>{if(e.key=='Enter'&&!multi&&!e.shiftKey){e.preventDefault();run()}};
+s.querySelector('.g').onclick=run;
+s.querySelector('.m').onclick=()=>{multi=!multi;t.rows=multi?6:1;t.focus()};
+s.querySelector('.x').onclick=()=>h.style.display='none';})();</script>
+
+<script>
+const src=document.getElementById('src').textContent;
+const url='javascript:'+encodeURIComponent(src);
+const msg=document.getElementById('msg');
+document.getElementById('bm').href=url;
+document.getElementById('bm').onclick=e=>{e.preventDefault();msg.textContent='Drag this to your bookmarks bar, or use Copy bookmarklet.'};
+document.getElementById('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(url);msg.textContent='Copied. Now paste it into a bookmark’s address.'}
+  catch{prompt('Copy this:',url)}
+};
+document.getElementById('try').onclick=()=>{(0,eval)(src);msg.textContent='The bar is at the bottom of the screen.'};
+</script>
+</body>
+</html>
