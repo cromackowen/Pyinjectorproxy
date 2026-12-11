@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Python Browser</title>
+<style>
+:root{--bg:#eef2f7;--bar:#fff;--ink:#16202c;--soft:#5b6b7e;--blue:#306998;--yel:#ffd43b;--line:#d5dde7;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1720;--bar:#1a2532;--ink:#e8eef5;--soft:#93a5b8;--blue:#6fa8dc;--line:#2a3a4b;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabs{display:flex;gap:4px;padding:6px 6px 0;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:6px;max-width:180px;padding:6px 10px;border-radius:10px 10px 0 0;background:transparent;color:var(--soft);white-space:nowrap;cursor:pointer;border:0;font:inherit}
+.tab.on{background:var(--bar);color:var(--ink);font-weight:600}
+.tab span{overflow:hidden;text-overflow:ellipsis}
+.tab b{font-weight:400;opacity:.6}
+#bar{display:flex;gap:6px;padding:6px;background:var(--bar);border-bottom:1px solid var(--line)}
+#bar button,#run{border:0;border-radius:10px;min-width:40px;padding:8px 10px;font:600 16px system-ui;background:transparent;color:var(--ink);cursor:pointer}
+#addr{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:16px system-ui;background:var(--bg);color:var(--ink)}
+#py-toggle{background:var(--yel)!important;color:#16202c!important}
+#frames{flex:1;position:relative;background:#fff}
+#frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
+#frames iframe.on{display:block}
+#py{background:var(--bar);border-top:1px solid var(--line);padding:6px}
+#py[hidden]{display:none}
+#out{max-height:30vh;overflow:auto}
+#out pre{margin:2px 6px;white-space:pre-wrap;font:13px ui-monospace,Menlo,monospace}
+.e{color:#e05555}.i{color:var(--blue)}
+#prow{display:flex;gap:6px;align-items:flex-end}
+#code{flex:1;resize:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:15px ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink)}
+#run{background:var(--blue);color:#fff}
+button:focus-visible,#addr:focus-visible,#code:focus-visible{outline:2px solid var(--yel);outline-offset:1px}
+</style>
+</head>
+<body>
+<div id="tabs"></div>
+<div id="bar">
+  <button id="back" title="Back">‹</button>
+  <button id="reload" title="Reload">↻</button>
+  <input id="addr" placeholder="Search or type a website" autocapitalize="off" autocorrect="off" enterkeyhint="go">
+  <button id="newtab" title="New tab">+</button>
+  <button id="outside" title="Open in Safari">↗</button>
+  <button id="py-toggle" title="Python">🐍</button>
+</div>
+<div id="frames"></div>
+<div id="py">
+  <div id="out"></div>
+  <div id="prow">
+    <textarea id="code" rows="1" placeholder="Loading Python…" autocapitalize="off" autocorrect="off"></textarea>
+    <button id="multi" title="Multiple lines">⋯</button>
+    <button id="run">Run</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const tabs=[];let cur=-1;
+const home='https://en.wikipedia.org/wiki/Main_Page';
+
+function norm(v){
+  v=v.trim(); if(!v) return null;
+  if(/^https?:\/\//i.test(v)) return v;
+  if(/^[\w-]+(\.[\w-]+)+(:\d+)?(\/.*)?$/.test(v)) return 'https://'+v;
+  return 'https://en.wikipedia.org/w/index.php?search='+encodeURIComponent(v);
+}
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
+
+function drawTabs(){
+  $('tabs').innerHTML='';
+  tabs.forEach((t,i)=>{
+    const b=document.createElement('button');
+    b.className='tab'+(i===cur?' on':'');
+    b.innerHTML='<span></span><b title="Close tab">×</b>';
+    b.firstChild.textContent=host(t.url);
+    b.onclick=e=>{e.target.tagName==='B'?closeTab(i):show(i)};
+    $('tabs').appendChild(b);
+  });
+}
+function show(i){
+  cur=i;
+  tabs.forEach((t,j)=>t.f.classList.toggle('on',j===i));
+  $('addr').value=tabs[i]?tabs[i].url:'';
+  drawTabs();
+}
+function newTab(u){
+  u=norm(u||home)||home;
+  const f=document.createElement('iframe');
+  f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads');
+  f.src=u; $('frames').appendChild(f);
+  tabs.push({url:u,f}); show(tabs.length-1);
+  return tabs.length-1;
+}
+function go(u){
+  u=norm(u); if(!u) return;
+  if(cur<0) return newTab(u);
+  tabs[cur].url=u; tabs[cur].f.src=u; show(cur);
+}
+function closeTab(i){
+  tabs[i].f.remove(); tabs.splice(i,1);
+  if(!tabs.length) return newTab();
+  show(Math.min(i,tabs.length-1));
+}
+
+$('addr').onkeydown=e=>{if(e.key==='Enter'){go($('addr').value);$('addr').blur()}};
+$('back').onclick=()=>history.back();
+$('reload').onclick=()=>{if(cur>=0) tabs[cur].f.src=tabs[cur].url};
+$('newtab').onclick=()=>{newTab();$('addr').select()};
+$('outside').onclick=()=>{if(cur>=0) window.open(tabs[cur].url,'_blank')};
+$('py-toggle').onclick=()=>{$('py').hidden=!$('py').hidden};
+
+// Python
+let py=null,multi=false;
+const log=(x,c)=>{const p=document.createElement('pre');p.textContent=x;if(c)p.className=c;$('out').appendChild(p);$('out').scrollTop=1e9};
+(async()=>{
+  try{
+    py=await loadPyodide();
+    py.setStdout({batched:x=>log(x)});
+    py.setStderr({batched:x=>log(x,'e')});
+    py.registerJsModule('browser',{
+      go, new_tab:newTab, close_tab:()=>closeTab(cur),
+      current_url:()=>tabs[cur]?.url,
+      tab_list:()=>tabs.map(t=>t.url).join('\n'),
+      switch_tab:i=>show(i)
+    });
+    await py.runPythonAsync('from browser import *');
+    $('code').placeholder='Python — try go("example.com")';
+  }catch(e){log('Python couldn’t load: '+e,'e')}
+})();
+async function run(){
+  const c=$('code').value; if(!c.trim()) return;
+  if(!py) return log('Python is still loading…','e');
+  log('>>> '+c,'i');
+  try{const r=await py.runPythonAsync(c); if(r!==undefined) log(String(r))}
+  catch(e){log(String(e.message||e),'e')}
+}
+$('code').onkeydown=e=>{if(e.key==='Enter'&&!multi&&!e.shiftKey){e.preventDefault();run()}};
+$('run').onclick=run;
+$('multi').onclick=()=>{multi=!multi;$('code').rows=multi?6:1;$('code').focus()};
+
+newTab(location.hash.slice(1)||home);
+</script>
+</body>
+</html>
